@@ -859,21 +859,24 @@ var T = {
   total:     { n:'Total Energies', c:'#FF6600', logo:'logo_totalenergy.png', luz:{kwh:0.144,pot:0.208,exc:0.070},    gas:{RL1:{kwh:0.0839,fijo:7},RL2:{kwh:0.0819,fijo:12}}, gasDuo:{RL1:{kwh:0.0789,fijo:7},RL2:{kwh:0.0769,fijo:12}}, reqPotenciaMax:4, promo:'⚠️ Sin DAZN · Solo para potencia contratada &lt;4 kW' },
   total2:    { n:'Total Energies (DAZN)', c:'#FF6600', logo:'logo_totalenergy.png', luz:{kwh:0.154,pot:0.297773,exc:0.070},    gas:{RL1:{kwh:0.0839,fijo:7},RL2:{kwh:0.0819,fijo:12}}, gasDuo:{RL1:{kwh:0.0789,fijo:7},RL2:{kwh:0.0769,fijo:12}}, reqPotenciaMax:4, promo:'🎁 DAZN Premium GRATIS (Fútbol o Motor) · Solo potencia &lt;4 kW' },
   repsol:    { n:'Repsol',         c:'#E8001C', logo:'logo_repsol.png',      luz:{kwh:0.169,pot:0.180,exc:0.060},    gas:{RL1:{kwh:0.0849,fijo:6.90},RL2:{kwh:0.0849,fijo:13.90}}, promoGas:'⚠️ Tarifa INDEXADA', promo:'⛽ 100€ de regalo en gasolina Waylet al contratar la luz y 150€ al contratar luz + gas + SVA.' },
-  iberdrola: { n:'Iberdrola',      c:'#006EB6', logo:'logo_iberdrola.png',   luz:{kwh:0.1652264,pot:0.195835,exc:0.050},    gas:{RL1:{kwh:0.095728,fijo:6.25},RL2:{kwh:0.090965,fijo:11.18}} },
+  iberdrola: { n:'Iberdrola',      c:'#006EB6', logo:'logo_iberdrola.png',   luz:{kwh:0.13271,pot:0.2095,exc:0.050},    gas:{RL1:{kwh:0.095728,fijo:6.25},RL2:{kwh:0.090965,fijo:11.18}}, promo:'🏠 Plan Especial Plus 15% · Oferta hasta el 15/11/2026 · Solo residenciales (sin CIF ni comunidades) · 0,1249 €/kWh con SVA' },
   niba:      { n:'Niba',           c:'#2E7D32', logo:'logo_niba.png',        luz:{kwh:0.147,pot:0.198,exc:0.060},    gas:{RL1:{kwh:0.109,fijo:6.37},RL2:{kwh:0.119,fijo:11.37}} },
   endesa:    { n:'Endesa',         c:'#00B451', logo:'logo_endesa.png',      luz:{kwh:0.142,pot:0.187332,exc:0.060},    gas:{RL1:{kwh:0.099900,fijo:7.643825},RL2:{kwh:0.099500,fijo:14.88}}, promo:'10% de descuento el primer año', promoGas:'Dto. 10% el 1er año' },
   endesaEmpresa: { n:'Endesa',         c:'#00B451', logo:'logo_endesa.png', luz:{kwh:0.223350,pot:0.13812,exc:0.060}, gas:null, soloEmpresa:true, promo:'🏢 Tarifa 2.0TD para empresas' },
-  // Energya VM · A Tu Medida 2.0TD, precio fijo PENINSULAR 12 meses (PDF campaña 4526, 03/11/2026; precios base sin Fee ni impuestos).
+  // GAS Energya VM (solo empresas): A Tu Medida RL1-RL6, precio fijo 12 meses, inicio M0 (mes en curso), sin telemedida, campaña 4626.
+  // Precio = €/kWh del PDF; término fijo del PDF en €/cliente·día (fijoDia, se multiplica por los días facturados; fijo = equivalente mensual x365/12).
+  // Energya VM · A Tu Medida 2.0TD, precio fijo PENINSULAR 12 meses (PDF campaña 4626, 04/11/2026; precios base del PDF + Fee 1,5 €/MWh = 0,0015 €/kWh sumado a cada periodo; sin impuestos).
   // Potencia: (P1 2,309 + P2 0,060) €/kW/mes x 12 / 365 = 0,077885 €/kW·día (el comparador suma P1+P2 en un único precio).
   // Energía: precio propio por periodo (kwhP = P1 punta / P2 llano / P3 valle). Se aplica a los kWh de cada periodo leídos
-  // de la factura. Solo si la factura no desglosa por periodos se usa un reparto de consumo estimado (perfil) y se avisa.
-  energya:   { n:'Energya VM',     c:'#F0820F', logo:'logo_energya.png',     luz:{kwh:0.245733,kwhP:[0.318733,0.225448,0.206198],perfil:[0.30,0.30,0.40],pot:0.077885,exc:0}, gas:null, soloEmpresa:true, promo:'🏢 Tarifa 2.0TD para empresas' },
+  // de la factura (en el detalle o en el texto de información adicional). Sin media ponderada: si no se encuentra el
+  // desglose punta/llano/valle, Energya no se compara (ver computarResultados).
+  energyaEmpresa:   { n:'Energya VM',     c:'#F0820F', logo:'logo_energya.png',     luz:{kwhP:[0.302514,0.211244,0.191422],pot:0.077885,exc:0}, gas:{RL1:{kwh:0.118186,fijo:2.3874,fijoDia:0.078490},RL2:{kwh:0.116157,fijo:6.1211,fijoDia:0.201243},RL3:{kwh:0.112582,fijo:16.0900,fijoDia:0.528985},RL4:{kwh:0.100010,fijo:42.5119,fijoDia:1.397651},RL5:{kwh:0.099812,fijo:238.2247,fijoDia:7.832045},RL6:{kwh:0.091640,fijo:1147.8642,fijoDia:37.738001}}, soloEmpresa:true, promo:'🏢 Tarifa 2.0TD para empresas', promoGas:'Precio fijo 12 meses · Término fijo A Tu Medida' },
   nordy:     { n:'Nordy',         c:'#003B2F', logo:'logo_nordy.png',       luz:{kwh:0.143,pot:0.180,exc:0.050},        gas:null, promo:'ℹ️ Precio energía 0,119 €/kWh + Gastos de gestión 0,024 €/kWh (revisable trimestralmente)' },
   imagina:   { n:'Imagina Energía', c:'#EF4123', logo:'logo_imagina.png',    luz:{kwh:0.099,pot:0.3808,exc:0.04},     gas:null, promo:'🔥 -20% en energía el primer año (antes 0,123 €/kWh) · Precio fijo 24h · Compatible con autoconsumo · 🔋 Sin batería virtual: excedentes a 0,04 €/kWh' }
 };
 // Modo empresa: si el titular de la factura 2.0TD es una empresa solo se comparan las comercializadoras con tarifa 2.0TD de empresa
 var modoEmpresa = false;
-var COMERCIALIZADORAS_EMPRESA_20 = ['naturgyEmpresa','gana','endesaEmpresa','energya'];
+var COMERCIALIZADORAS_EMPRESA_20 = ['naturgyEmpresa','gana','endesaEmpresa','energyaEmpresa'];
 var IMP_E = 0.0511, IMP_H = 0.00234, ALQL = 0.81, ALQG = 1.20;
 var BONO_DIA = 0.024688, ALQL_DIA = 0.02663014;
 var IVA_PENINSULA = 0.21, IGIC_CANARIAS = 0.07;
@@ -1118,12 +1121,39 @@ function numESPotencia(str){
   return parseFloat(str) || 0;
 }
 
+// Busca el consumo en punta / llano / valle en el texto de información adicional de la factura.
+// Devuelve [punta, llano, valle] en kWh o null. Se mira primero desde el encabezado de "información
+// adicional / complementaria / desglose del consumo" y, si no sale, en todo el texto.
+// Acepta "Punta ... 85 kWh", "85 kWh en punta", "P1 ... 85 kWh". Un precio ("0,129 €/kWh") no cuenta.
+function extraerPeriodosInfoAdicional(t){
+  var etiquetas = [['punta','P1'],['llano','P2'],['valle','P3']];
+  var ini = t.search(/informaci[oó]n\s+(?:adicional|complementaria)|desglose\s+(?:del\s+)?consumo|detalle\s+(?:del\s+)?consumo|consumo\s+(?:por|en)\s+(?:periodos|tramos|franjas)/i);
+  var zonas = ini >= 0 ? [t.slice(ini), t] : [t];
+  var num = '(\\d{1,5}(?:[.,]\\d+)?)\\s*kWh\\b(?!\\s*(?:x|/))';
+  for(var z = 0; z < zonas.length; z++){
+    var txt = zonas[z], res = [];
+    for(var i = 0; i < 3; i++){
+      var lab = '(?:\\b' + etiquetas[i][0] + '\\b|\\b' + etiquetas[i][1] + '\\b)';
+      var reDespues = new RegExp(lab + '[^\\d]{0,12}(?:\\([^)]{0,40}\\))?[^\\d]{0,60}?' + num, 'i');
+      var reAntes = new RegExp(num + '\\s+(?:en|de|del)\\s+(?:periodo\\s+|tramo\\s+|franja\\s+)?' + lab, 'i');
+      var m = txt.match(reAntes) || txt.match(reDespues);
+      if(!m) break;
+      res.push(numES(m[1]));
+    }
+    if(res.length === 3 && res[0] + res[1] + res[2] > 0) return res;
+  }
+  return null;
+}
+
 // Analiza el texto extraído de una factura de LUZ y obtiene consumo (kWh/mes), potencia (kW) e importe (€)
 function parsearFacturaLuz(texto){
   var datos = { kwh: 0, potencia: 0, importe: 0, dias: 30, excedentes: 0, periodos: null };
   if(!texto) return datos;
 
   var t = texto.replace(/\s+/g, ' ');
+
+  // Errores típicos del OCR de capturas: "kKWh" -> "kWh" y "33 W x 29 días" -> "33 kW x 29 días"
+  t = t.replace(/k{2,}\s*Wh/gi, 'kWh').replace(/(\d)\s*W(?=\s*x\s*\d{1,3}\s*d[ií]as)/g, '$1 kW');
 
   // --- Excedentes vertidos a la red (kWh) ---
   // Línea de detalle "Compensación de excedentes (1) -240,24 kWh x 0,07 €/kWh". Se exige el
@@ -1265,6 +1295,11 @@ function parsearFacturaLuz(texto){
       if(mGenerico) consumoTotal = numES(mGenerico[1]);
     }
   }
+  // "Total 916 kWh hasta 21/09/2026" = consumo total de la factura (se suman si hay varios periodos de precio).
+  // Si los tramos leídos no cuadran con este total (p.ej. "horas promocionadas / no promocionadas") manda el total.
+  var reTotKwh = /\bTotal\s+(\d{1,5}(?:[.,]\d+)?)\s*kWh\s+hasta\b/gi, mTk, sumaTotKwh = 0;
+  while((mTk = reTotKwh.exec(t)) !== null) sumaTotKwh += numES(mTk[1]);
+  if(sumaTotKwh > 0 && Math.abs(sumaTotKwh - consumoTotal) > sumaTotKwh * 0.03) consumoTotal = sumaTotKwh;
   datos.kwh = consumoTotal;
   // Desglose P1/P2/P3 (2.0TD): solo se da por bueno si hay exactamente los 3 periodos y su suma coincide
   // con el consumo total leído (margen 3%); si no, se queda en null y el cálculo usa el reparto estimado.
@@ -1273,6 +1308,21 @@ function parsearFacturaLuz(texto){
     var sumaP = perKwh[1] + perKwh[2] + perKwh[3];
     if(sumaP > 0 && Math.abs(sumaP - consumoTotal) <= consumoTotal * 0.03){
       datos.periodos = [perKwh[1], perKwh[2], perKwh[3]];
+    }
+  }
+
+  // Si el detalle no trae los 3 tramos, se buscan en el texto de "información adicional" del final
+  // de la factura (por ley toda factura 2.0TD debe indicar el consumo en punta, llano y valle).
+  if(!datos.periodos){
+    var perAd = extraerPeriodosInfoAdicional(t);
+    if(perAd){
+      var sumaAd = perAd[0] + perAd[1] + perAd[2];
+      if(!consumoTotal){
+        datos.periodos = perAd;
+        datos.kwh = sumaAd;
+      } else if(Math.abs(sumaAd - consumoTotal) <= consumoTotal * 0.03){
+        datos.periodos = perAd;
+      }
     }
   }
 
@@ -1316,6 +1366,10 @@ function parsearFacturaLuz(texto){
         var d2 = Date.UTC(+mDel[6], +mDel[5]-1, +mDel[4]);
         var nd = Math.round((d2 - d1) / 86400000) + 1;
         if(nd > 0 && nd < 400) datos.dias = nd;
+      } else {
+        // "Punta 3,3 kW x 29 días x ..." (sin rango de fechas, p.ej. Imagina): días de la línea de potencia
+        var mKwDias = t.match(/\bkW\s*x\s*(\d{1,3})\s*d[ií]as/i);
+        if(mKwDias) datos.dias = parseInt(mKwDias[1], 10);
       }
     }
   }
@@ -1347,10 +1401,16 @@ function parsearFacturaLuz(texto){
   }
   if(potencias.length > 0){
     datos.potencia = potencias[0];
+    // OCR de capturas: "3,3 kW" se lee a veces como "33 kW" (se pierde la coma). Una 2.0TD no pasa de 15 kW:
+    // un entero mayor de 15 se interpreta con la coma perdida (33 -> 3,3; 575 -> 5,75), salvo si la factura es 3.0TD o superior.
+    var accesoPot = detectarTarifaAcceso(t);
+    if(datos.potencia > 15 && datos.potencia < 1000 && datos.potencia === Math.floor(datos.potencia) && accesoPot !== '3.0' && accesoPot !== 'otra'){
+      datos.potencia = datos.potencia / Math.pow(10, String(datos.potencia).length - 1);
+    }
   }
 
   // --- Importe total de la factura (€) ---
-  var mImporte = t.match(/TOTAL\s+IMPORTE\s+FACTURA\s*(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d{1,6}(?:[.,]\d{1,2})?)\s*€/i);
+  var mImporte = t.match(/TOTAL\s*IMPORTE\s*FACTURA\s*(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d{1,6}(?:[.,]\d{1,2})?)\s*€/i);
   if(!mImporte){
     mImporte = t.match(/TOTAL\s+A\s+PAGAR\s*(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d{1,6}(?:[.,]\d{1,2})?)\s*€/i);
   }
@@ -1386,9 +1446,12 @@ function parsearFacturaGas(texto){
   if(!mConsumo) mConsumo = t.match(/(\d{1,5}(?:[.,]\d+)?)\s*kWh\b/i);
   if(mConsumo) datos.kwh = numES(mConsumo[1]);
 
-  if(/RL\.?\s*2|tarifa\s*3\.?2|>\s*5\.?000/i.test(t)) datos.tarifa = 'RL2';
+  // Tarifa de acceso RL1..RL6: se prefiere la que va junto a "tarifa/peaje/grupo"; si no, la primera "RL.n" del texto.
+  var mRL = t.match(/(?:tarifa|peaje|grupo)[^.]{0,40}?\bRL\.?\s*0?([1-6])\b/i) || t.match(/\bRL\.?\s*0?([1-6])\b/i);
+  if(mRL) datos.tarifa = 'RL' + mRL[1];
+  else if(/tarifa\s*3\.?2|>\s*5\.?000/i.test(t)) datos.tarifa = 'RL2';
 
-  var mImporte = t.match(/TOTAL\s+IMPORTE\s+FACTURA\s*(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d{1,6}(?:[.,]\d{1,2})?)\s*€/i);
+  var mImporte = t.match(/TOTAL\s*IMPORTE\s*FACTURA\s*(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d{1,6}(?:[.,]\d{1,2})?)\s*€/i);
   if(!mImporte) mImporte = t.match(/\bTOTAL\b\s*(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d{1,6}(?:[.,]\d{1,2})?)\s*€/i);
   if(mImporte) datos.importe = numES(mImporte[1]);
 
@@ -1484,6 +1547,8 @@ function bloquearSiNoEs20Particular(textoLuz){
 function procesarDatosLeidos(tipoFactura, textoLuz, textoGas){
   modoEmpresa = false;
   if((tipoFactura === 'luz' || tipoFactura === 'ambos') && bloquearSiNoEs20Particular(textoLuz)) return;
+  // Factura solo de gas con titular CIF: se activa el modo empresa (solo comparten gas las comercializadoras de empresa)
+  if(tipoFactura === 'gas' && titularEsEmpresa(textoGas)) modoEmpresa = true;
   var kwhLuz = 0, potencia = 0, kwhGas = 0, tarGas = 'RL1';
   var excedentes = 0;
   var periodosLuz = null;
@@ -1568,6 +1633,14 @@ function computarResultados(tipoFactura, kwhLuz, pot, kwhGas, tarGas, dias, impo
     return false;
   });
 
+  var sinDesglose = [];
+  if(quiereLuz && !periodosLuz){
+    keys = keys.filter(function(k){
+      if(T[k].luz && T[k].luz.kwhP){ sinDesglose.push(T[k].n + ' (no se ha podido leer el consumo en punta/llano/valle de la factura)'); return false; }
+      return true;
+    });
+  }
+
   var restringidos = (quiereLuz && !modoEmpresa) ? Object.keys(T).filter(function(k){
     return T[k].reqPotenciaMax && pot >= T[k].reqPotenciaMax;
   }).map(function(k){
@@ -1580,24 +1653,23 @@ function computarResultados(tipoFactura, kwhLuz, pot, kwhGas, tarGas, dias, impo
     var totalLuz = 0, totalGas = 0;
     var precioKwhLuz = 0, precioKwLuzDia = 0, precioKwhGas = 0;
     var descExc = 0;
-    var preciosP = null, estimadoP = false;
+    var preciosP = null;
 
     if(quiereLuz && t.luz){
-      precioKwhLuz = t.luz.kwh;
+      precioKwhLuz = t.luz.kwh || 0; // Energya no tiene kwh: usa solo kwhP
       precioKwLuzDia = t.luz.pot;
       // Potencia = precio €/kW·día x kW contratados x días facturados (NO dividir entre 30:
       // t.luz.pot ya es un precio POR DÍA, así que "pot * dias" da el coste real del periodo;
       // dividir entre 30 lo dejaba ~30 veces más barato de lo que debía ser).
       costePotencia = t.luz.pot * pot * dias;
-      costeEnergiaLuz = t.luz.kwh * kwhLuz;
+      costeEnergiaLuz = (t.luz.kwh || 0) * kwhLuz;
       if(t.luz.kwhP){
         // Precio propio por periodo (P1/P2/P3): cada tramo se multiplica por SU consumo de la factura.
-        // Sin desglose en la factura se reparte el consumo con el perfil estimado y se avisa en la tarjeta.
+        // Siempre con el consumo REAL de cada tramo de la factura (sin perfil ni media ponderada).
         preciosP = t.luz.kwhP;
         var kwhPer = periodosLuz;
-        if(!kwhPer){ kwhPer = t.luz.perfil.map(function(f){ return f * kwhLuz; }); estimadoP = true; }
         costeEnergiaLuz = preciosP[0]*kwhPer[0] + preciosP[1]*kwhPer[1] + preciosP[2]*kwhPer[2];
-        precioKwhLuz = kwhLuz > 0 ? costeEnergiaLuz / kwhLuz : t.luz.kwh;
+        precioKwhLuz = kwhLuz > 0 ? costeEnergiaLuz / kwhLuz : 0;
       }
       // Compensación de excedentes al precio de cada comercializadora (t.luz.exc €/kWh).
       // Nunca puede superar el coste de la energía consumida (RD 244/2019): el término de energía
@@ -1611,7 +1683,7 @@ function computarResultados(tipoFactura, kwhLuz, pot, kwhGas, tarGas, dias, impo
     if(quiereGas && t.gas && t.gas[tarGas]){
       var g = (quiereLuz && t.gasDuo ? t.gasDuo[tarGas] : t.gas[tarGas]);
       precioKwhGas = g.kwh;
-      costeFijoGas = g.fijo;
+      costeFijoGas = g.fijoDia ? g.fijoDia * dias : g.fijo;
       costeEnergiaGas = g.kwh * kwhGas;
       var impH = kwhGas * IMP_H;
       totalGas = costeFijoGas + costeEnergiaGas + impH + ALQG;
@@ -1632,7 +1704,6 @@ function computarResultados(tipoFactura, kwhLuz, pot, kwhGas, tarGas, dias, impo
       costeEnergiaGas: costeEnergiaGas * (1 + tasa),
       precioKwhLuz: precioKwhLuz,
       preciosP: preciosP,
-      estimadoP: estimadoP,
       precioKwLuzDia: precioKwLuzDia,
       precioKwhGas: precioKwhGas
     };
@@ -1649,7 +1720,7 @@ function computarResultados(tipoFactura, kwhLuz, pot, kwhGas, tarGas, dias, impo
   var winner = sorted[0];
   var ahorro = importeActual - resultados[winner].total;
 
-  mostrarResultados(resultados, sorted, winner, ahorro, tipoFactura, kwhLuz, pot, kwhGas, tarGas, importeActual, restringidos, excedentes);
+  mostrarResultados(resultados, sorted, winner, ahorro, tipoFactura, kwhLuz, pot, kwhGas, tarGas, importeActual, restringidos.concat(sinDesglose), excedentes);
 }
 
 function fmt(n){ return n.toFixed(2).replace('.',',') + ' €'; }
@@ -1692,7 +1763,7 @@ function mostrarResultados(res, sorted, winner, ahorro, tipoFactura, kwhLuz, pot
     ' · Importe actual: <strong>' + fmt(importeActual) + '</strong>' +
     '<br>💡 Precios orientativos · Impuesto aplicado: <strong>' + nombreImpuesto() + '</strong>' +
     (excedentes > 0 && tipoFactura !== 'gas' ? '<br>☀️ Autoconsumo: excedentes compensados al precio de cada comercializadora, hasta el coste de la energía consumida.' : '') +
-    (modoEmpresa ? '<br>🏢 <strong>Titular empresa detectado:</strong> mostramos solo las tarifas 2.0TD para empresas (los precios de empresa son distintos a los de particulares).' + (tipoFactura !== 'luz' ? ' Para el gas de empresas solo comparamos Gana Energía.' : '') : '') +
+    (modoEmpresa ? '<br>🏢 <strong>Titular empresa detectado:</strong> mostramos solo las tarifas 2.0TD para empresas (los precios de empresa son distintos a los de particulares).' + (tipoFactura !== 'luz' ? ' Para el gas de empresas solo comparamos Gana Energía y Energya VM.' : '') : '') +
     (restringidos && restringidos.length ? '<br>🚫 ' + restringidos.join(' · ') + '.' : '');
 
   // Cards
@@ -1725,7 +1796,7 @@ function mostrarResultados(res, sorted, winner, ahorro, tipoFactura, kwhLuz, pot
       desgloseHtml += '<div class="tc-row"><span class="l">⚡ Potencias (€/kW·día)</span><span class="v">' + fmt4(r.precioKwLuzDia) + '</span></div>';
       if(r.preciosP){
         desgloseHtml += '<div class="tc-row"><span class="l">⚡ Energía P1 / P2 / P3 (€/kWh)</span><span class="v">' + r.preciosP.map(function(x){ return x.toFixed(6).replace('.',','); }).join(' / ') + '</span></div>';
-        if(r.estimadoP) desgloseHtml += '<div class="tc-row"><span class="l">ℹ️ Tu factura no desglosa P1/P2/P3: consumo repartido de forma estimada</span><span class="v"></span></div>';
+        desgloseHtml += '<div class="tc-row"><span class="l">ℹ️ Precios con Fee de 1,5 €/MWh (0,0015 €/kWh) incluido</span><span class="v"></span></div>';
       } else {
         desgloseHtml += '<div class="tc-row"><span class="l">⚡ Energía (€/kWh)</span><span class="v">' + fmt4(r.precioKwhLuz) + '</span></div>';
       }
@@ -1869,7 +1940,7 @@ function generarPDFComparativa(P, logos){
       rows.push({ l:'Potencia (€/kW·día)', v: fmt4(r.precioKwLuzDia) });
       if(r.preciosP){
         rows.push({ l:'Energia P1 / P2 / P3 (EUR/kWh)', v: r.preciosP.map(function(x){ return x.toFixed(6).replace('.',','); }).join(' / ') });
-        if(r.estimadoP) rows.push({ l:'Factura sin desglose P1/P2/P3: consumo repartido de forma estimada', v:'' });
+        rows.push({ l:'Precios con Fee de 1,5 EUR/MWh (0,0015 EUR/kWh) incluido', v:'' });
       } else {
         rows.push({ l:'Energía luz (€/kWh)', v: fmt4(r.precioKwhLuz) });
       }
