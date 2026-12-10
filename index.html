@@ -1145,6 +1145,29 @@ function extraerPeriodosInfoAdicional(t){
   return null;
 }
 
+// Rango de fechas ("03-11-2026 al 05-11-2026", "01/08/2026 - 31/08/2026") justo antes de la posición idx.
+// Sirve para distinguir una línea repetida del mismo periodo (mismo rango: se cuenta una vez) de un
+// cambio de precio a mitad de factura (rangos distintos: P1 del primer tramo + P1 del segundo tramo).
+function rangoAntes(t, idx){
+  var ventana = t.slice(Math.max(0, idx - 120), idx);
+  var re = /(\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4})\s*(?:[\/\-]|al?|hasta)?\s*(\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4})/g, m, ultimo = '';
+  while((m = re.exec(ventana)) !== null) ultimo = m[1] + '_' + m[2];
+  return ultimo;
+}
+
+// Tabla de lecturas del contador: "P1 16247,26kWh 16331,26kWh 84,00kWh" (lectura anterior, actual, consumo).
+// Devuelve [P1,P2,P3] si las tres filas cuadran (consumo = actual - anterior), o null.
+function consumoPorLecturas(t){
+  var N = '(\\d{1,3}(?:\\.\\d{3})*(?:,\\d+)?|\\d+(?:[.,]\\d+)?)';
+  var re = new RegExp('\\bP([1-3])\\s+' + N + '\\s*kWh\\s+' + N + '\\s*kWh\\s+' + N + '\\s*kWh', 'gi'), m, res = {};
+  while((m = re.exec(t)) !== null){
+    var ant = numES(m[2]), act = numES(m[3]), con = numES(m[4]);
+    if(res[m[1]] === undefined && Math.abs((act - ant) - con) <= Math.max(1, con * 0.02)) res[m[1]] = con;
+  }
+  if(res[1] === undefined || res[2] === undefined || res[3] === undefined) return null;
+  return [res[1], res[2], res[3]];
+}
+
 // Analiza el texto extraído de una factura de LUZ y obtiene consumo (kWh/mes), potencia (kW) e importe (€)
 function parsearFacturaLuz(texto){
   var datos = { kwh: 0, potencia: 0, importe: 0, dias: 30, excedentes: 0, periodos: null };
@@ -1198,10 +1221,11 @@ function parsearFacturaLuz(texto){
   while(!hayEnergiaFacturada && (mm = reEnergiaConsumida.exec(t)) !== null){
     var periodoEnergia = mm[1];
     if(periodoEnergia){
-      if(periodosVistosEnergia[periodoEnergia]) continue;
-      periodosVistosEnergia[periodoEnergia] = true;
+      var claveE = periodoEnergia + '|' + rangoAntes(t, mm.index + mm[0].length - 1);
+      if(periodosVistosEnergia[claveE]) continue;
+      periodosVistosEnergia[claveE] = true;
+      perKwh[periodoEnergia] = (perKwh[periodoEnergia] || 0) + numES(mm[2]);
     }
-    if(periodoEnergia) perKwh[periodoEnergia] = numES(mm[2]);
     sumaEnergia += numES(mm[2]);
     tramosEnergia++;
   }
@@ -1248,9 +1272,12 @@ function parsearFacturaLuz(texto){
     var reP = /\bP([1-6]):?\s*(\d{1,5}(?:[.,]\d+)?)\s*kWh/gi;
     var mp3, periodosP = {};
     while((mp3 = reP.exec(t)) !== null){
-      if(!periodosP[mp3[1]]){
-        periodosP[mp3[1]] = true;
-        perKwh[mp3[1]] = numES(mp3[2]);
+      // Mismo periodo con otro rango de fechas (cambio de precio a mitad de factura, p.ej. Gana Energía:
+      // "Del 03-11 al 05-11 P1: 10 kWh" y "Del 06-11 al 02-12 P1: 74 kWh") = consumos distintos que se suman.
+      var claveP = mp3[1] + '|' + rangoAntes(t, mp3.index);
+      if(!periodosP[claveP]){
+        periodosP[claveP] = true;
+        perKwh[mp3[1]] = (perKwh[mp3[1]] || 0) + numES(mp3[2]);
         sumaEnergia += numES(mp3[2]);
         tramosEnergia++;
       }
@@ -1300,6 +1327,15 @@ function parsearFacturaLuz(texto){
   var reTotKwh = /\bTotal\s+(\d{1,5}(?:[.,]\d+)?)\s*kWh\s+hasta\b/gi, mTk, sumaTotKwh = 0;
   while((mTk = reTotKwh.exec(t)) !== null) sumaTotKwh += numES(mTk[1]);
   if(sumaTotKwh > 0 && Math.abs(sumaTotKwh - consumoTotal) > sumaTotKwh * 0.03) consumoTotal = sumaTotKwh;
+  // Comprobación con la tabla de lecturas del contador: si existe y no cuadra con lo leído, manda la lectura.
+  var lect = consumoPorLecturas(t);
+  if(lect){
+    var sumaLect = lect[0] + lect[1] + lect[2];
+    if(sumaLect > 0 && (!consumoTotal || Math.abs(sumaLect - consumoTotal) > sumaLect * 0.03)){
+      consumoTotal = sumaLect;
+      perKwh = { 1: lect[0], 2: lect[1], 3: lect[2] };
+    }
+  }
   datos.kwh = consumoTotal;
   // Desglose P1/P2/P3 (2.0TD): solo se da por bueno si hay exactamente los 3 periodos y su suma coincide
   // con el consumo total leído (margen 3%); si no, se queda en null y el cálculo usa el reparto estimado.
@@ -1338,7 +1374,7 @@ function parsearFacturaLuz(texto){
   // El separador entre las dos fechas del rango puede ser "/", "-", o la palabra "a"/"al", y los
   // días facturados a veces van entre paréntesis (p.ej. Octopus Energy:
   // "Periodo: 14-07-2026 a 16-08-2026 (33 días)").
-  var reDiasA = /(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4})\s*(?:[\/\-]|al?)?\s*(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4})\)?\s*\(?\s*(\d{1,3})\s*d[ií]as\)?/gi;
+  var reDiasA = /(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4})\s*(?:[\/\-]|al?)?\s*(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4})\)?\s*\(?\s*(?:Total\s+)?(\d{1,3})\s*d[ií]as\)?/gi;
   var reDiasB = /(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4})\s*(?:[\/\-]|al?)?\s*(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4})\)?[^.]{0,30}?kW[^.]{0,15}?\(?\s*(\d{1,3})\s*d[ií]as\)?/gi;
   var mr;
   while((mr = reDiasA.exec(t)) !== null){
@@ -1350,6 +1386,19 @@ function parsearFacturaLuz(texto){
     hayRangos = true;
   }
   if(hayRangos){
+    // Un rango que contiene a otros (p.ej. "Alquiler de equipos del 03-11 al 02-12 30 días" frente a los
+    // tramos "03-11 al 05-11 (3 días)" y "06-11 al 02-12 (27 días)") no se suma: se quitan los contenidos.
+    function aFechaR(f){ var p = f.split(/[\/\-.]/); var y = +p[2]; if(y < 100) y += 2000; return Date.UTC(y, +p[1]-1, +p[0]); }
+    var claves = Object.keys(mapaDias);
+    claves.forEach(function(k1){
+      var a1 = k1.split('_'), i1 = aFechaR(a1[0]), f1 = aFechaR(a1[1]);
+      var contenido = claves.some(function(k2){
+        if(k2 === k1 || mapaDias[k2] === undefined) return false;
+        var a2 = k2.split('_'), i2 = aFechaR(a2[0]), f2 = aFechaR(a2[1]);
+        return i2 <= i1 && f2 >= f1 && (f2 - i2) > (f1 - i1);
+      });
+      if(contenido) delete mapaDias[k1];
+    });
     var sumaDiasUnicos = 0;
     for(var rk in mapaDias) sumaDiasUnicos += mapaDias[rk];
     datos.dias = sumaDiasUnicos;
@@ -1360,7 +1409,7 @@ function parsearFacturaLuz(texto){
     } else {
       // "Periodo de facturación: Del 14/08/2026 al 31/08/2026" o "Periodo de facturación: 01/08/2026 a 31/08/2026"
       // (sin "N días"): se cuentan ambos días extremos
-      var mDel = t.match(/(?:Per[ií]odo\s+de\s+facturaci[oó]n:?\s*(?:Del\s+)?|\bDel\s+)(\d{1,2})\/(\d{1,2})\/(\d{4})\s+al?\s+(\d{1,2})\/(\d{1,2})\/(\d{4})/i);
+      var mDel = t.match(/(?:Per[ií]odo\s+(?:de\s+)?facturaci[oó]n:?\s*(?:Del\s+)?|\bDel\s+)(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})\s+al?\s+(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/i);
       if(mDel){
         var d1 = Date.UTC(+mDel[3], +mDel[2]-1, +mDel[1]);
         var d2 = Date.UTC(+mDel[6], +mDel[5]-1, +mDel[4]);
